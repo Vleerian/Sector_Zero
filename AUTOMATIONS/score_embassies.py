@@ -25,9 +25,17 @@ def canonnicalize(region : str):
 log("INFO", "Fetching Embassy Grants from the repository...")
 # Fetch all the data needed to construct the manifests
 repository = re.findall("^(.{7}).*((?:grant)|(?:revoke)) embassy protocol to (.*)$", open("git_log.txt", "r").read(), flags=re.RegexFlag.IGNORECASE | re.RegexFlag.MULTILINE)
+# Step 1: walk through the protocols, and flag when regions have had them granted or revoked
+print(repository)
 Embassy_Grants = {}
 for entry in repository:
-    Embassy_Grants[canonnicalize(entry[2])] = (entry[0], entry[1].lower() == "grant")
+    name = canonnicalize(entry[2])
+    if name in Embassy_Grants:
+        Embassy_Grants[name][1] += (1 if entry[1].lower() == "grant" else -1)
+    else:
+        Embassy_Grants[name] = [entry[0], (1 if entry[1].lower() == "grant" else -1)]
+# Step 2: Prune any entries with scores less than 1
+Embassy_Grants = { k: v for k, v in Embassy_Grants.items() if v[1] > 0 }
 
 log("INFO", "Reading tag weights...")
 Tag_Weights = [Tag for Tag in csv.DictReader(open("PRIVATE/Tag Weights.csv", "r"))]
