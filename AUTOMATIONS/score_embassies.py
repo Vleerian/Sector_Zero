@@ -24,16 +24,17 @@ def canonnicalize(region : str):
 
 log("INFO", "Fetching Embassy Grants from the repository...")
 # Fetch all the data needed to construct the manifests
-repository = re.findall("^(.{7}).*((?:grant)|(?:revoke)) embassy protocol to (.*)$", open("git_log.txt", "r").read(), flags=re.RegexFlag.IGNORECASE | re.RegexFlag.MULTILINE)
+repository = re.findall("^(.{7})(.*)((?:grant)|(?:revoke)) embassy protocol to (.*)$", open("git_log.txt", "r").read(), flags=re.RegexFlag.IGNORECASE | re.RegexFlag.MULTILINE)
 # Step 1: walk through the protocols, and flag when regions have had them granted or revoked
 print(repository)
 Embassy_Grants = {}
 for entry in repository:
-    name = canonnicalize(entry[2])
+    name = canonnicalize(entry[3])
+    mult = -1 if "revert" in entry[1].lower() else 1
     if name in Embassy_Grants:
-        Embassy_Grants[name][1] += (1 if entry[1].lower() == "grant" else -1)
+        Embassy_Grants[name][1] += (1 if entry[2].lower() == "grant" else -1) * mult
     else:
-        Embassy_Grants[name] = [entry[0], (1 if entry[1].lower() == "grant" else -1)]
+        Embassy_Grants[name] = [entry[0], (1 if entry[1].lower() == "grant" else -1) * mult]
 # Step 2: Prune any entries with scores less than 1
 Embassy_Grants = { k: v for k, v in Embassy_Grants.items() if v[1] > 0 }
 
@@ -67,4 +68,3 @@ with open("PRIVATE/EMBASSY PROTOCOLS.csv", "w+") as file:
     file.write("embassy,checksum,score,granted\n")
     file.write("\n".join(scanData))
 log("DONE", "Embassy Protocol manifest generated.")
-    
